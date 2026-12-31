@@ -371,6 +371,10 @@ chunk to send; None means any length), `word_times` (speech: whether the transcr
 Transcribe, which gives one piece of text per chunk, and for everything that is not a speech model) and `llm` (local AI
 only: `context_max`, `context_8gb`, `context_16gb`, `thinks`). Look models up with `catalog::find`, `catalog::all()`, `catalog::speech()` and `catalog::local_ai()`.
 
+The local AI models on offer are three: `qwen3.5-4b`, `qwen3.5-9b` and `granite-4.2-3b`. `gemma-4-e4b` is retired: it
+is left out of `local_ai()` and stays in `find`, `all()` and `catalog::retired()` (`ModelInfo::is_retired()`), so a
+person who has its file can still use it and remove it. An app shows a retired model only when it is installed.
+
 The catalog never recommends a model. Which one an app offers first is the app's business.
 
 To check the catalog against Hugging Face (every url, size and sha256), run:
@@ -472,7 +476,7 @@ is false for `Cancelled` and `Stalled`: nothing went wrong, the partial file is 
 ## Use it in an app
 
 ```toml
-voice-engine-protocol = { git = "https://github.com/mmnzns/voice-engine", tag = "v0.4.0" }
+voice-engine-protocol = { git = "https://github.com/mmnzns/voice-engine", tag = "v0.4.1" }
 ```
 
 Every engine crate in one app uses the same tag. Each helper program stays in the app as a 3-line `main.rs`:

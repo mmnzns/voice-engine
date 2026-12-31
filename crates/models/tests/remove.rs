@@ -133,6 +133,26 @@ fn a_model_used_by_two_apps_is_erased_for_both() {
 }
 
 #[test]
+fn an_installed_retired_model_can_still_be_removed() {
+    let w = World::new();
+    let talaan = w.plain(App::Talaan);
+    let id = "gemma-4-e4b";
+    assert!(catalog::find(id).unwrap().is_retired());
+    install(&talaan, id);
+    talaan.use_model(id).unwrap();
+    assert!(matches!(talaan.status(id), Status::Installed { .. }));
+
+    assert_eq!(
+        talaan.remove_everywhere(id).unwrap(),
+        Removed::Erased { old_copies_left: 0 }
+    );
+
+    assert!(!w.shared.join(id).exists());
+    assert!(!w.markers(id).exists());
+    assert_eq!(talaan.status(id), Status::Missing);
+}
+
+#[test]
 fn a_held_handle_or_a_download_lock_gives_in_use_and_touches_nothing() {
     let w = World::new();
     let (talaan, ensayo) = (w.plain(App::Talaan), w.plain(App::Ensayo));

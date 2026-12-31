@@ -160,20 +160,43 @@ impl ModelInfo {
     pub fn is_speech(&self) -> bool {
         self.kind.is_speech()
     }
+
+    /// A model the engine no longer offers. People may already have its files, so it stays in the catalog: status,
+    /// load, "remove from this computer" and `collect()` work for it as for any other.
+    pub fn is_retired(&self) -> bool {
+        RETIRED.contains(&self.id)
+    }
 }
 
+/// The ids of the retired models.
+const RETIRED: &[&str] = &["gemma-4-e4b"];
+
+/// Every model, the retired ones included, so that a copy a person already has can still be found and removed. An app
+/// shows a retired model ([`ModelInfo::is_retired`]) only when it is installed, so a person can remove it.
 pub fn all() -> &'static [ModelInfo] {
     CATALOG
 }
 
+/// The speech models on offer. Retired models are left out: an app shows one only when it is installed, so a person can
+/// remove it, and gets it from [`retired`].
 pub fn speech() -> impl Iterator<Item = &'static ModelInfo> {
-    CATALOG.iter().filter(|m| m.is_speech())
+    CATALOG.iter().filter(|m| m.is_speech() && !m.is_retired())
 }
 
+/// The local AI models on offer. Retired models are left out: an app shows one only when it is installed, so a person
+/// can remove it, and gets it from [`retired`].
 pub fn local_ai() -> impl Iterator<Item = &'static ModelInfo> {
-    CATALOG.iter().filter(|m| m.kind == Kind::Llm)
+    CATALOG
+        .iter()
+        .filter(|m| m.kind == Kind::Llm && !m.is_retired())
 }
 
+/// The retired models. An app shows one only when it is installed, so a person can remove it.
+pub fn retired() -> impl Iterator<Item = &'static ModelInfo> {
+    CATALOG.iter().filter(|m| m.is_retired())
+}
+
+/// The model with this id, retired or not: an installed retired model still has to load and be removed.
 pub fn find(id: &str) -> Option<&'static ModelInfo> {
     CATALOG.iter().find(|m| m.id == id)
 }
@@ -1483,7 +1506,7 @@ mod tests {
                 m.id
             );
         }
-        for m in local_ai() {
+        for m in local_ai().chain(retired()) {
             assert_eq!(m.files.len(), 1, "{}: one GGUF file", m.id);
             let f = &m.files[0];
             assert!(f.name.ends_with(".gguf"), "{}", f.name);
@@ -1741,11 +1764,8 @@ mod tests {
     #[test]
     fn local_ai_numbers_are_measured_not_placeholders() {
         let ids: Vec<_> = local_ai().map(|m| m.id).collect();
-        assert_eq!(
-            ids,
-            ["qwen3.5-4b", "qwen3.5-9b", "granite-4.2-3b", "gemma-4-e4b"]
-        );
-        for m in local_ai() {
+        assert_eq!(ids, ["qwen3.5-4b", "qwen3.5-9b", "granite-4.2-3b"]);
+        for m in local_ai().chain(retired()) {
             let l = m.llm.unwrap();
             assert!(l.context_8gb >= 4096, "{}", m.id);
             assert!(
@@ -1753,6 +1773,27 @@ mod tests {
                 "{}",
                 m.id
             );
+        }
+    }
+
+    #[test]
+    fn gemma_4_e4b_is_retired_but_still_in_the_catalog() {
+        let gemma = find("gemma-4-e4b").unwrap();
+        assert!(gemma.is_retired());
+        assert!(all().iter().any(|m| m.id == "gemma-4-e4b"));
+        assert!(retired().any(|m| m.id == "gemma-4-e4b"));
+        assert!(local_ai().all(|m| m.id != "gemma-4-e4b"));
+    }
+
+    #[test]
+    fn only_gemma_4_e4b_is_retired() {
+        for id in RETIRED {
+            assert!(find(id).is_some(), "{id} is not in the catalog");
+        }
+        let ids: Vec<_> = retired().map(|m| m.id).collect();
+        assert_eq!(ids, ["gemma-4-e4b"]);
+        for m in all() {
+            assert_eq!(m.is_retired(), m.id == "gemma-4-e4b", "{}", m.id);
         }
     }
 
