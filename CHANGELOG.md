@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.4.1 (2026-12-31)
+
+Drop-in over v0.4.0.
+
+- models: the engine offers three local AI models: `qwen3.5-4b`, `qwen3.5-9b` and `granite-4.2-3b`. `gemma-4-e4b` is
+  retired, not deleted: people may already have its 5.2 GB file in the shared model folder, so its catalog entry stays,
+  and status, load, "remove from this computer" and `collect()` keep working for it.
+- catalog: `local_ai()` returns the three models. `catalog::find` and `catalog::all()` still give the retired one. New:
+  `catalog::retired()` and `ModelInfo::is_retired()`.
+- apps:
+  - Stop offering `gemma-4-e4b`, and drop it from any list of your own.
+  - If it is the person's saved choice and it is not installed, fall back to the app's recommended model.
+  - If it is installed, show it only so it can be removed, or used until then.
+
 ## v0.4.0 (2026-11-16)
 
 Not drop-in: `Kind` is `#[non_exhaustive]` and has two new variants, so an app that matches on `Kind` adds a wildcard arm.
